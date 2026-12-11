@@ -128,6 +128,22 @@ sit in earlier waves. The waves go in the plan header as a table (see
 Plan Document Header). Each task's own `Depends on:` line is the source
 of truth; the table is the picture.
 
+## Slow Commands
+
+Find the project's slow or generating commands while you plan (the
+Makefile, package scripts, CI config, the spec): codegen, generated
+docs, migrations, builds, size checks. For each one, work out what
+makes it necessary and put a step that runs it only in the tasks that
+touch that trigger, once, after the last change that needs it. The
+implementer sees only its own task, so the scoping has to live in the
+task's steps, not just in the header table. A task that doesn't touch
+the trigger has no step for it and says nothing about it.
+
+Never write a gate like "before reporting, run gen, check and size" for
+every task. In a measured run, a 26-second codegen in every task's gate
+ran 312 times, almost two hours, though only a few tasks changed what
+it generates.
+
 ## Step Granularity
 
 **Each step is one action with a checkable result:**
@@ -136,6 +152,13 @@ of truth; the table is the picture.
 - "Implement the minimal code to make the test pass" - step
 - "Run the tests and make sure they pass" - step
 - "Commit" - step
+
+A task that covers more than one behavior gets one such cycle per
+behavior, each ending in its own commit: failing test, see it fail,
+code, see it pass, commit, then the next behavior. Don't write every
+test of the task first and commit once at the end: a run that is cut
+mid-task keeps only what was committed. A task with a single behavior
+keeps its single cycle; don't split it to have more commits.
 
 ## Plan Document Header
 
@@ -161,6 +184,20 @@ argues from the spec, so the spec travels with it; executors read both]
 naming and copy rules, platform requirements — one line each, with exact
 values copied verbatim from the spec. Every task's requirements implicitly
 include this section.]
+
+## Commands
+
+[Every command the tasks run, and when. A slow or generating command
+(codegen, generated docs, migrations, a full build, a size check) is
+scoped to what triggers it: the files whose change makes it necessary,
+and the tasks that touch those files. It is never part of a blanket
+"run before reporting" gate.]
+
+| Command | What it does | Run when | Tasks |
+|---------|--------------|----------|-------|
+| `<focused test command>` | tests for the code being changed | while iterating | all |
+| `<full suite command>` | whole suite | once, before a task's last commit | all |
+| `<slow command>` | regenerates X | only after changing `<trigger files>` | Task 3, Task 4 |
 
 ## Task Graph
 
@@ -283,6 +320,8 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **4. Task graph:** For every pair of tasks with no dependency path between them, compare their Files lists: any shared file means a missing edge. Check each task's Consumes against its `Depends on:` (it may only consume from tasks it depends on, directly or through them), that no task depends on a higher-numbered one, and that the header's wave table matches the `Depends on:` lines. Then look once more for width: is there a shared file or interface you could pull into an earlier task so that the tasks behind it stop depending on each other?
 
+**Slow commands:** For each slow or generating command in the Commands table, the tasks whose Files include its trigger have a step that runs it, and no other task mentions it.
+
 **5. Review Focus:** For each input class or failure mode the spec implies, is there a task whose tests exercise it? The five uncovered ones most likely to bite a person go in the Review Focus section, and each line there gets its test added to the owning task. An empty section means you checked and found none, not that you skipped the check.
 
 **6. UI coverage:** Every row of the UI map maps to a task (a skipped drawing is still a change to build); every flow step has its own task or a task that names it; every UI task has a UI block with an existing mockup path or the skip rule; no task touches a UI component the map doesn't list.
@@ -303,10 +342,10 @@ them to review the plan and choose an execution method before implementation.
 
 **"Plan complete and saved to `docs/dgpowers/plans/<filename>.md`. Please review the plan. Which execution approach would you prefer?**
 
-- **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it, then a whole-branch review at the end. Tasks in the same wave of the plan's graph run at the same time, each in its own worktree. Most thorough, and the fastest on a wide graph; costs a fresh context per task and per review.
-- **Native** - I implement every task myself in this session, one at a time in task order, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
+- **Subagent-driven** - One implementer, in its own clean context, works through the whole plan; tasks in the same wave of the plan's graph are built at the same time, each in its own worktree. Then one fresh reviewer on the most capable model checks the whole branch. The fastest on a wide graph, and it keeps this conversation free.
+- **Native** - I implement every task myself in this conversation, one at a time in task order, where you can watch each step, then the same fresh review of the whole branch. Nothing runs in parallel.
 
-**For this plan I recommend <one of the two>, because <one sentence from the plan: how wide its graph is (how many tasks can run at once), how much the tasks depend on each other's interfaces, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
+**For this plan I recommend <one of the two>, because <one sentence from the plan: how wide its graph is (how many tasks can run at once) and how long this conversation already is>. Does the plan capture what you want, and which approach should we use?"**
 
 **When an execution method has already been supplied:**
 

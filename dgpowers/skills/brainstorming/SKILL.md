@@ -310,7 +310,8 @@ calls you made so they can check those while reading. That's the only
 round of questions the check produces. Without a subagent tool, read the
 document as that builder yourself.
 
-<HARD-GATE>
+## Before anything is built
+
 Nothing gets built until your human partner approves the design doc:
 the short one for a small change, the full one for a project.
 Building includes writing product code, scaffolding, installing
@@ -327,19 +328,3 @@ invoke mocking-up-ui and nothing else. Mockups aren't building; they
 are how the visual decisions get made. Once every row is a chosen
 mockup or a skip, or right away when nothing needs drawing, the next
 step is the plan: invoke writing-plans and no other skill.
-</HARD-GATE>
-
-## Red Flags
-
-| Thought | Reality |
-|---------|---------|
-| "I'll offer a menu of what they might want" | Options steer. Ask them to describe it first. |
-| "I'll fill in sensible defaults" | Good. Say them out loud. A default they never heard is one they couldn't reject. |
-| "I've answered their questions, so I'll write the doc" | Lay out the approaches first, in a message of their own (or, when nothing was open from the start, in your first message's short design). |
-| "I should explain the process first" | Ask your question. The process shows itself. |
-| "They said 'sounds good' to the idea" | Approval covers what you showed them. A design doc you haven't written isn't approved. |
-| "The spike works, I'll keep building on it" | Keeping it is a new request. Back through the gate. |
-| "The UI part is obvious, the implementer will figure it out" | That's the improvisation that goes wrong. Put it in the UI map; skip the drawing only with a reason. |
-| "It's a small change, it doesn't need a UI map" | Small changes get a small map: one or two rows. Knowing which component changes is never optional. |
-| "They skipped the mockups, so I'll drop the map" | The map stays. Skipping only skips the drawing. |
-| "It's a wizard, I'll draw the first step and the rest will follow" | Every step gets drawn. Steps drawn by the implementer drift. |

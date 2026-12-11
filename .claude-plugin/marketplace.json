@@ -7,8 +7,8 @@
   "plugins": [
     {
       "name": "dgpowers",
-      "description": "Brainstorm, map and mock up the UI before planning, plan as a task graph, and build in parallel with a review per task. Adapted from superpowers.",
-      "version": "0.1.0",
+      "description": "Brainstorm, map and mock up the UI before planning, plan as a task graph, and build it with one implementer that runs independent tasks in parallel, then one review of the whole branch. Adapted from superpowers.",
+      "version": "0.4.0",
       "source": "./dgpowers",
       "author": {
         "name": "Daniel Gonzalez"

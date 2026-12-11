@@ -1,7 +1,7 @@
 {
   "name": "dgpowers",
-  "version": "0.1.0",
-  "description": "Brainstorm, map and mock up the UI before planning, plan as a task graph, and build in parallel with a review per task. Adapted from superpowers.",
+  "version": "0.4.0",
+  "description": "Brainstorm, map and mock up the UI before planning, plan as a task graph, and build it with one implementer that runs independent tasks in parallel, then one review of the whole branch. Adapted from superpowers.",
   "author": {
     "name": "Daniel Gonzalez",
     "url": "https://github.com/DanielD2G"
@@ -23,7 +23,7 @@
   "interface": {
     "displayName": "dgpowers",
     "shortDescription": "From idea to reviewed code: design, UI mockups, graph plans, parallel builds",
-    "longDescription": "dgpowers walks a change from brainstorming to a design doc with a UI map, draws mockups of every screen it touches for you to pick, writes the plan as a task graph, and builds it with a fresh implementer and reviewer per task, running independent tasks in parallel.",
+    "longDescription": "dgpowers walks a change from brainstorming to a design doc with a UI map, draws mockups of every screen it touches for you to pick, writes the plan as a task graph, and builds it with one implementer that runs independent tasks in parallel, followed by one review of the whole branch.",
     "developerName": "Daniel Gonzalez",
     "category": "Developer Tools",
     "capabilities": [

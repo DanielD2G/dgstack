@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Extract one task's full text from an implementation plan into a file the
 # implementer reads in one call, so the task text never has to be pasted
-# through the controller's context.
+# through the controller's context. The plan's Global Constraints section is
+# appended, so they reach every implementer and reviewer without anyone
+# remembering to paste them.
 #
 # Usage: task-brief [-C DIR] PLAN_FILE TASK_NUMBER [OUTFILE]
 # Default OUTFILE: <repo-root>/.dgpowers/sdd/<plan-basename>/task-<N>-brief.md
@@ -103,6 +105,20 @@ fi
 if [ ! -s "$out" ]; then
   echo "task ${n} not found in ${plan} (no heading matching 'Task ${n}')" >&2
   exit 3
+fi
+
+# The plan's Global Constraints bind every task, so they travel with every
+# brief: an implementer or reviewer that reads only the brief still has them.
+constraints=$(awk '
+  /^```/ { infence = !infence }
+  !infence && /^##[ \t]+/ { on = ($0 ~ /^##[ \t]+Global Constraints[ \t]*$/) ; next }
+  on { print }
+' "$plan")
+if [ -n "$(printf '%s' "$constraints" | tr -d '[:space:]')" ]; then
+  {
+    printf '\n---\n\n## Global Constraints (from the plan header; they bind this task)\n'
+    printf '%s\n' "$constraints"
+  } >> "$out"
 fi
 
 echo "wrote ${out}: $(wc -l < "$out" | tr -d ' ') lines"
