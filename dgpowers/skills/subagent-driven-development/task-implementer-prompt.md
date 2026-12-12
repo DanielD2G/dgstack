@@ -1,71 +1,51 @@
 # Task Implementer Prompt Template
 
-The plan's implementer uses this for each task of a parallel wave.
+The plan's implementer uses this for each branch it sends out: one
+task, or a chain of tasks where each depends only on the ones before it.
 
 ```
 Subagent (general-purpose):
-  description: "Implement Task N: [task name]"
-  model: [light when the plan's text already contains the code to
-         write, standard otherwise: see choosing-models]
+  description: "Implement Task N[, M]: [task names]"
+  model: [standard: see choosing-models]
   prompt: |
-    You are implementing Task N: [task name].
+    You are implementing Task N: [task name][, then Task M: [task
+    name], in that order].
 
-    Read your task brief first: [BRIEF_FILE]
-    It is your requirements: the task's full text from the plan, with the
-    exact names, values and test code to use as written, and the plan's
-    global constraints at the end.
+    - Briefs, in order: [BRIEF_FILES]
+    - Spec: [SPEC_FILE]
+    - Work from: [WORKTREE], your own git worktree and branch
+    - Report to: [REPORT_FILE]
 
-    [One or two lines: where this task fits, and any interface or ruling
-    from earlier tasks the brief cannot know.]
+    [One or two lines: where this fits, and anything from earlier tasks
+    the briefs can't know.]
 
-    Work from: [directory]
+    Each brief names the requirements of the spec that task delivers;
+    those, with the spec's exact values, are what you build, plus the
+    brief's Interfaces and Decisions. The rest of the spec belongs to
+    other tasks. Files, structure, helpers and tests are yours.
 
-    This directory is your own git worktree, on your own branch. Other
-    tasks are being built at the same time in other worktrees. Work and
-    commit only here, and touch only the files your task lists: if you
-    need to change a file outside that list, stop and report
-    NEEDS_CONTEXT, because another task may own it.
+    Build test first: every requirement and decision gets a test that
+    failed before the code existed. Commit as you go, and finish one
+    task before starting the next. Run the full suite before your last
+    commit. A task with a UI block is built to its mockup and checked
+    with [SDD_REFERENCES]/ui-check.md.
 
-    ## How to work
+    Other tasks are being built at the same time and may edit the same
+    files; whoever merges reconciles them. Make that easy: change only
+    what your tasks need, and don't reformat, reorder or rename code
+    around it. Do the work yourself, without subagents.
 
-    Use TDD: for each behavior, write its test, run it and see it fail,
-    write the code, see it pass, commit. A task with several behaviors
-    gets one commit per behavior, each with a subject that names it, so
-    work is never only in your working tree; a task with a single
-    behavior keeps its single commit.
+    If the brief leaves open something that changes what you'd build,
+    or a requirement looks wrong against the rest of the spec, say so
+    and stop (NEEDS_CONTEXT) rather than guess.
 
-    The plan's test code is the contract. Write it as the plan has it; if
-    a test looks wrong, say so in your report instead of changing it.
+    Write to the report file: what you built, the files you changed,
+    any concern, and one line per requirement and decision, exactly
+    `Task <N>: <R or B id>: <test name(s)>`.
 
-    Build what the task asks and nothing else. Follow the plan's file
-    structure and the codebase's existing patterns.
-
-    If the task has a UI block, open its mockup file before writing UI
-    code and build to it: same layout, grouping, copy and states, with
-    the project's existing components and tokens. A UI component the task
-    doesn't list is not yours to change: report NEEDS_CONTEXT.
-
-    Run the focused test while iterating and the full suite once before
-    your last commit.
-
-    Do the work yourself, without subagents.
-
-    Ask before starting if the brief leaves something open that changes
-    what you'd build. If you get stuck, or the task needs a design
-    decision the plan doesn't make, stop and report BLOCKED or
-    NEEDS_CONTEXT with what you tried and what you need: that is cheaper
-    than a guess.
-
-    ## Report
-
-    Write the full report to [REPORT_FILE]: what you built, files
-    changed, for each behavior the failing run and the passing run
-    (command and the relevant output), and any concern.
-
-    Then reply with only:
+    Reply with only:
     - Status: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
     - Commits (short SHA and subject)
-    - One-line test summary, e.g. "14/14 passing"
-    - Concerns, if any (for BLOCKED or NEEDS_CONTEXT, the specifics)
-
+    - One-line test summary
+    - Concerns, if any
 ```

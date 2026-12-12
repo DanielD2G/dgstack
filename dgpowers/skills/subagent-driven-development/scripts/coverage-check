@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Check that what a task must do has a test behind it, and that every
+requirement of the spec belongs to a task.
+
+A design doc numbers its requirements (R1, R2, ...). A plan's task names
+the ones it delivers on its `**Spec:**` line and numbers the decisions
+the spec doesn't make (`- B1: ...`). The implementer records in the
+ledger which test covers which:
+
+    Task 3: R4: test_month_filter_sums_only_that_month
+    Task 3: B1: test_out_pointing_at_the_expenses_file_is_refused
+
+Task mode reads the task's R ids and B lines and reports each with no
+ledger line (UNCOVERED) and each named test that is not in the tree
+(NO TEST). Plan mode reads the spec's R ids and reports the ones no
+task names (UNASSIGNED) and the ones several tasks name (SHARED).
+Neither judges whether a test is a good one: the final reviewer does.
+
+Usage: coverage-check [-C DIR] PLAN_FILE TASK_ID LEDGER_FILE
+       coverage-check --plan PLAN_FILE SPEC_FILE
+Exit: 0 nothing missing, 1 gaps, 2 usage.
+"""
+import re
+import subprocess
+import sys
+
+HEAD = re.compile(r"^#{2,4}\s*Task\s+([A-Za-z0-9.]+)\s*[:.]", re.M)
+
+
+def tasks(plan):
+    heads = list(HEAD.finditer(plan))
+    return {h.group(1): plan[h.end():(heads[i + 1].start() if i + 1 < len(heads) else len(plan))]
+            for i, h in enumerate(heads)}
+
+
+def r_ids(text):
+    """R ids in a piece of text, ranges expanded: 'R3, R5-R7' -> R3 R5 R6 R7."""
+    out = []
+    for m in re.finditer(r"\bR(\d+)(?:\s*(?:-|–|—|to)\s*R?(\d+))?", text):
+        a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+        for n in range(a, b + 1) if a <= b <= a + 200 else [a]:
+            if f"R{n}" not in out:
+                out.append(f"R{n}")
+    return out
+
+
+def spec_line(body):
+    m = re.search(r"^\**Spec:?\**:?(.*?)(?=^\s*$|^\*\*[A-Z])", body, re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def spec_requirements(spec):
+    """Ids the spec defines: an R id that opens a list item, a table row,
+    a heading or a paragraph (`- R3: ...`, `| R3 | ...`, `R3. ...`)."""
+    out = []
+    for m in re.finditer(r"^\s*(?:[-*|]\s*|#+\s*)?\**(R\d+)\**\s*[:.|)]", spec, re.M):
+        if m.group(1) not in out:
+            out.append(m.group(1))
+    return out
+
+
+def in_tree(root, name):
+    r = subprocess.run(["git", "-C", root, "grep", "-n", "-I", "-F", "-e", name, "--",
+                        ".", ":!*.md", ":!docs", ":!.dgpowers"], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
+def plan_mode(plan_file, spec_file):
+    spec = spec_requirements(open(spec_file, encoding="utf-8").read())
+    if not spec:
+        print("coverage-check: the spec numbers no requirements (R1, R2, ...); nothing to check")
+        return 0
+    owners = {}
+    for tid, body in tasks(open(plan_file, encoding="utf-8").read()).items():
+        for r in r_ids(spec_line(body)):
+            owners.setdefault(r, []).append(tid)
+    gaps = 0
+    for r in spec:
+        if r not in owners:
+            print(f"UNASSIGNED  {r}  (no task names it on its Spec line)")
+            gaps += 1
+        elif len(owners[r]) > 1:
+            print(f"SHARED      {r}  (tasks {', '.join(owners[r])}; fine when each delivers part of it)")
+    for r in owners:
+        if r not in spec:
+            print(f"UNKNOWN     {r}  (tasks {', '.join(owners[r])} name it; the spec doesn't define it)")
+            gaps += 1
+    print(f"coverage-check: {len(spec)} requirements, {gaps} gaps")
+    return 1 if gaps else 0
+
+
+def task_mode(root, plan_file, task_id, ledger_file):
+    body = tasks(open(plan_file, encoding="utf-8").read()).get(task_id)
+    if body is None:
+        print(f"no Task {task_id} in {plan_file}", file=sys.stderr)
+        return 2
+    wanted = r_ids(spec_line(body))
+    for m in re.finditer(r"^\s*[-*]\s*\**(B\d+)\**\s*[:.]", body, re.M):
+        if m.group(1) not in wanted:
+            wanted.append(m.group(1))
+    try:
+        ledger = open(ledger_file, encoding="utf-8").read()
+    except OSError:
+        ledger = ""
+    covered = {}
+    pat = re.compile(rf"^\W*Task\s+{re.escape(task_id)}\s*:\s*([RB]\d+(?:\s*[,/&]\s*[RB]\d+)*)\s*:\s*(.+)$", re.M)
+    for m in pat.finditer(ledger):
+        names = [n.strip(" `") for n in re.split(r"[,;]", m.group(2)) if n.strip(" `")]
+        for ident in re.findall(r"[RB]\d+", m.group(1)):
+            covered.setdefault(ident, []).extend(names)
+    gaps = 0
+    for item in wanted:
+        if item not in covered:
+            print(f"UNCOVERED  {item}  (no 'Task {task_id}: {item}: <test>' line in the ledger)")
+            gaps += 1
+            continue
+        for name in covered[item]:
+            ident = re.split(r"[\s(]", name)[0].split("::")[-1].split(".")[-1]
+            if ident and not in_tree(root, ident):
+                print(f"NO TEST    {item}  {name}")
+                gaps += 1
+    print(f"coverage-check: task {task_id}: {len(wanted)} to cover, {gaps} gaps")
+    return 1 if gaps else 0
+
+
+def main(argv):
+    root = "."
+    if len(argv) >= 2 and argv[0] == "-C":
+        root, argv = argv[1], argv[2:]
+    if len(argv) == 3 and argv[0] == "--plan":
+        return plan_mode(argv[1], argv[2])
+    if len(argv) == 3:
+        return task_mode(root, *argv)
+    print("usage: coverage-check [-C DIR] PLAN_FILE TASK_ID LEDGER_FILE | --plan PLAN_FILE SPEC_FILE", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -49,6 +49,9 @@ def names_in(span):
     # a path or file name
     if re.fullmatch(r"[\w./\-]+\.[A-Za-z0-9]{1,5}", s) and "/" in s:
         return [("path", s)]
+    # a bare file name mentioned in prose (`cli.py`): not a promised name
+    if re.fullmatch(r"[\w\-]+\.(py|js|jsx|ts|tsx|go|rs|rb|java|kt|swift|c|h|cpp|cs|php|json|ya?ml|toml|md|html|css|sql|sh)", s):
+        return []
     # a CLI flag or a quoted literal: look for it as text
     if s.startswith("--"):
         return [("text", s.split()[0].split("=")[0])]

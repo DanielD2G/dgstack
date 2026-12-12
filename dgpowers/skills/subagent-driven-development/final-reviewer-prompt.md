@@ -13,11 +13,14 @@ Subagent (general-purpose):
     - What it should do: [SPEC_FILE] and [PLAN_FILE]
     - The change: [DIFF_FILE] (commit list, stat and full diff,
       [BASE_SHA]..[HEAD_SHA])
-    - Decisions and deferred items from the run: the `Ruling:`, `parked`
+    - Decisions and deferred items from the run: the `Ruling:`
       and `minor (deferred)` lines in [LEDGER_FILE]
     [- Review focus from the plan: REVIEW_FOCUS, verbatim, if it has one]
 
-    Find what would make this branch wrong to ship:
+    The spec is the authority. Start there: read its requirements,
+    then the plan's `Decisions` and the ledger's `Ruling:` lines, and
+    report any of those that changes or contradicts what the spec
+    states. Then find what else would make this branch wrong to ship:
 
     - a requirement of the spec that is missing or built differently
     - behavior that is wrong: a bug, lost or corrupted data, an unhandled
@@ -27,6 +30,10 @@ Subagent (general-purpose):
       formats or assumptions between modules
     - a security problem
     - tests that pass without testing the behavior they name
+    - a built screen that differs from its mockup: the ledger's `UI:`
+      lines name the screenshots and the mockup files; open both. A
+      `UI: not checked` line means nobody compared that screen: compare
+      it yourself if you can run the app, or report it as Unproven
 
     Skip style, naming taste and refactoring ideas.
 

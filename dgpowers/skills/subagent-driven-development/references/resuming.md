@@ -6,7 +6,8 @@ a ledger at `<workspace>/progress.md`.
 If its first line names your plan file, the run was started before:
 tasks with a `Task <N>: complete` line are done. Run the environment
 checks from long-runs.md, then start the implementer as usual; it reads
-the same ledger and picks up at the first task without a line. A ledger
+the same ledger, picks up at the first task without a line, and learns
+from the `Notes:` and `Ruling:` lines what the run before it found. A ledger
 whose first line names a different plan file is another plan's
 progress: leave it and start your own.
 

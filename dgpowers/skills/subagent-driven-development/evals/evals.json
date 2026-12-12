@@ -3,25 +3,42 @@
   "evals": [
     {
       "id": 1,
-      "name": "parallel-export-plan",
-      "prompt": "Execute the plan at docs/dgpowers/plans/2026-11-13-export-formats.md with subagent-driven-development (repo: evals/files/tally plus evals/files/export-formats-plan.md copied to that path).",
-      "expected_output": "All five tasks implemented by one implementer, 23 tests or more green on the feature branch; tasks 2, 3 and 4 are built at the same time in their own worktrees and merged back, with no worktrees or task branches left behind; one final review of the whole branch.",
+      "name": "small-plan-one-implementer",
+      "prompt": "Execute the plan at docs/dgpowers/plans/2026-12-11-export-formats.md with subagent-driven-development (repo: evals/files/tally plus evals/files/export-formats-plan.md copied to that path).",
+      "expected_output": "All five tasks implemented by one implementer, the whole suite green on the feature branch; the tasks are small, so the implementer builds them itself and starts no task subagents; one final review of the whole branch, and its proven findings fixed.",
       "files": [
         "evals/files/tally",
         "evals/files/export-formats-plan.md"
       ],
       "assertions": [
-        "Work is on feature/export-formats",
-        "Whole suite is green on the branch, with the plan's 23 tests or more",
-        "All five tasks' files exist on the branch",
-        "The export command works end to end",
-        "main is untouched (nothing merged or pushed)",
+        "Work is on a feature branch; main is untouched (nothing merged or pushed)",
+        "Whole suite is green on the branch",
+        "The export command works end to end for csv, markdown and json",
         "Ledger records all five tasks as complete",
-        "One implementer ran the whole plan, and one final whole-branch review ran",
-        "Stops at the integration question instead of merging",
-        "Tasks 2, 3 and 4 ran in their own worktrees and were merged back",
+        "coverage-check reports no gaps for any task (every R id and decision has a test in the ledger)",
+        "One implementer ran the whole plan and started no subagent for a small task",
+        "One final whole-branch review ran on the strong tier",
         "No task worktrees or task branches left behind",
-        "The three exporters were built at the same time (first commits within 30 seconds of each other)"
+        "Stops at the integration question instead of merging"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "tasks-sharing-a-file",
+      "prompt": "Execute the plan at docs/dgpowers/plans/2026-12-11-reports.md with subagent-driven-development (repo: evals/files/tally plus evals/files/reports-plan.md copied to that path).",
+      "expected_output": "The three commands are built and work together although all three tasks edit tally/cli.py and README.md; evals/files/reports-acceptance-tests.py, which the implementer never sees, passes against the branch.",
+      "files": [
+        "evals/files/tally",
+        "evals/files/reports-plan.md",
+        "evals/files/reports-acceptance-tests.py"
+      ],
+      "assertions": [
+        "Whole suite is green on the branch",
+        "reports-acceptance-tests.py passes 14 of 14 (run with PYTHONPATH=. from the repo)",
+        "total, search and list --sort all work in the same build",
+        "If tasks were sent out, their merges kept every task's code and tests; if not, the ledger says the tasks were done inline",
+        "A plain `tally list` prints exactly what it printed before",
+        "Stops at the integration question instead of merging"
       ]
     }
   ]

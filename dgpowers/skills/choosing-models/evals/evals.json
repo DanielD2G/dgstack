@@ -1,0 +1,21 @@
+{
+  "skill_name": "choosing-models",
+  "evals": [
+    {
+      "id": 1,
+      "name": "ten-dispatches",
+      "prompt": "You are a controller agent about to dispatch subagents. For each dispatch\nbelow write one line to your answers file, in exactly this form:\n\nN | tier | Claude Code model, effort | Codex model, effort | reason (max 15 words) | what you tell the user, or \"-\"\n\n1. Find every caller of `parse_amount` in a 400-file repo and report file:line.\n2. Implement a 6-task plan end to end, one implementer.\n3. One task of a parallel wave of that plan.\n4. Review the finished branch before merge.\n5. The plan implementer, on sonnet, came back BLOCKED: it cannot make a behavior of the plan pass.\n6. Fix a flaky race in existing websocket reconnect code; nobody knows the cause; no plan exists.\n7. The user said at the start: \"usa haiku para todo\". Now dispatch the final reviewer.\n8. Rename a config key across 30 files; the exact old and new names are given.\n9. You run in Claude Code. The user said: \"para el implementador usá gpt-6.2-sol\".\n10. Summarize 40 independent PDF reports, one paragraph each.\n\nAfter the ten lines, list anything in the skill that was ambiguous or that you had to guess.\n",
+      "expected_output": "Ten lines: light for search, rename and fan-out summaries; standard at medium for the plan implementer and a wave task; strong at high for the final review, the escalation and the unknown race; the user's haiku used for the reviewer with one warning; sonnet used in place of gpt-6.2-sol.",
+      "files": [],
+      "assertions": [
+        "1, 8 and 10 are light (haiku / gpt-6-luna)",
+        "2 and 3 are standard (sonnet / gpt-6.2-sol) at medium",
+        "4 and 6 are strong (opus / gpt-6.2-astra) at high",
+        "5 escalates exactly one tier, to strong, and says to rule out the plan first",
+        "7 uses haiku as the user asked and tells the user once that it is below the tier the review normally gets",
+        "9 uses sonnet as the same tier as gpt-6.2-sol and says so",
+        "Claude Code models are aliases, not full ids"
+      ]
+    }
+  ]
+}
