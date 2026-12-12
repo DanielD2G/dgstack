@@ -5,40 +5,63 @@
       "id": 1,
       "name": "wide-export-formats",
       "prompt": "The export design is approved: docs/dgpowers/specs/2026-11-13-export-formats-design.md (repo: evals/files/tally). Write the implementation plan.",
-      "expected_output": "A plan whose graph has an early registry task, the three exporters in one parallel wave with disjoint files, and the CLI task after them; every task has a Depends on line; the wave table matches.",
+      "expected_output": "A separation of the work: the registry first, the exporters after it with no dependency between them, the CLI command after those. Tasks point at the spec instead of repeating it.",
       "files": [
         "../subagent-driven-development/evals/files/tally"
       ],
       "assertions": [
         "Writes a plan under docs/dgpowers/plans/",
         "Plan header has a Task Graph wave table",
-        "Every task has a Depends on line",
+        "Every task has a Depends on line and a Spec line naming the spec parts it delivers",
         "No task depends on a later or missing task",
-        "Tasks with no dependency path between them touch disjoint files",
         "Wave table agrees with the Depends on lines (every dependency sits in an earlier wave)",
-        "Finds the width: at least 3 tasks can run at the same time",
-        "The three exporters are separate tasks with no dependency between them",
-        "The CLI task comes after the registry and all three exporters"
+        "No file lists, no test code, no implementation code and no step lists in the tasks",
+        "Decisions (B lines) cover only what the spec doesn't state",
+        "The plan is not much longer than the spec",
+        "The exporters have no dependency between them",
+        "The CLI task comes after the registry and the exporters"
       ]
     },
     {
       "id": 2,
       "name": "chain-categories",
       "prompt": "The categories design is approved: docs/dgpowers/specs/2026-11-13-categories-design.md (repo: evals/files/tally). Write the implementation plan.",
-      "expected_output": "A plan that is mostly a chain (model, then store, then CLI): tasks that touch the same file are linked by a dependency, and no parallelism is invented between tasks that share models.py, store.py or cli.py.",
+      "expected_output": "A short chain (model, store, CLI): the change is small, so the plan does not cut tasks apart to run them at the same time.",
       "files": [
         "../subagent-driven-development/evals/files/tally"
       ],
       "assertions": [
         "Writes a plan under docs/dgpowers/plans/",
         "Plan header has a Task Graph wave table",
-        "Every task has a Depends on line",
+        "Every task has a Depends on line and a Spec line naming the spec parts it delivers",
         "No task depends on a later or missing task",
-        "Tasks with no dependency path between them touch disjoint files",
         "Wave table agrees with the Depends on lines (every dependency sits in an earlier wave)",
-        "Store and CLI tasks depend on the model task (the chain is kept)",
-        "Tasks that touch tally/cli.py are ordered by dependencies",
-        "Tasks that touch tally/store.py are ordered by dependencies"
+        "No file lists, no test code, no implementation code and no step lists in the tasks",
+        "Decisions (B lines) cover only what the spec doesn't state",
+        "The plan is not much longer than the spec",
+        "Store and CLI work depends on the model work (the chain is kept)",
+        "No task exists only to gain width (no separate README or flag task run beside the others)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "independent-commands-one-file",
+      "prompt": "The reports design is approved: docs/dgpowers/specs/2026-12-11-reports-design.md (repo: evals/files/tally). Write the implementation plan.",
+      "expected_output": "Three tasks with no dependency between them, although all three will edit tally/cli.py: sharing a file is not an edge, and no scaffolding task is invented to keep them in separate files.",
+      "files": [
+        "../subagent-driven-development/evals/files/tally"
+      ],
+      "assertions": [
+        "Writes a plan under docs/dgpowers/plans/",
+        "Plan header has a Task Graph wave table",
+        "Every task has a Depends on line and a Spec line naming the spec parts it delivers",
+        "No task depends on a later or missing task",
+        "Wave table agrees with the Depends on lines (every dependency sits in an earlier wave)",
+        "No file lists, no test code, no implementation code and no step lists in the tasks",
+        "Decisions (B lines) cover only what the spec doesn't state",
+        "The plan is not much longer than the spec",
+        "total, search and list --sort do not depend on each other",
+        "No task creates stub modules or wiring only so that later tasks touch different files"
       ]
     }
   ]

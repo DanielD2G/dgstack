@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Check that what a task was supposed to produce is really in the tree.
+
+A plan's task says, in its Interfaces block, what it Produces: the names
+later tasks are written against. A reviewer can approve a task whose code
+works and still drifted from those names (a function called lookup where
+the plan says get), and nobody notices until a dependent task fails to
+compile, a wave later. This reads the Produces block of one task, pulls
+the names out of its backticked spans, and looks for each one in the
+checked-out tree.
+
+It is a tripwire, not a proof: "ok" means the name exists somewhere in
+the code, "MISSING" means look before dispatching anything that depends
+on this task.
+
+Usage: contract-check [-C DIR] PLAN_FILE TASK_ID
+Exit: 0 all found, 1 something missing, 2 usage or no Produces block.
+"""
+import os
+import re
+import subprocess
+import sys
+
+
+def task_body(plan, task_id):
+    heads = list(re.finditer(r"^#{2,4}\s*Task\s+([A-Za-z0-9.]+)\s*[:.]", plan, re.M))
+    for i, h in enumerate(heads):
+        if h.group(1) == task_id:
+            end = heads[i + 1].start() if i + 1 < len(heads) else len(plan)
+            return plan[h.end():end]
+    return None
+
+
+def produces_block(body):
+    m = re.search(r"^\s*-\s*\**Produces:?\**:?(.*?)(?=^\s*-\s*\[[ x]\]|^\*\*[A-Z]|^#{2,4}\s|\Z)", body, re.M | re.S)
+    return m.group(1) if m else None
+
+
+KEYWORDS = {"str", "int", "bool", "float", "list", "dict", "tuple", "set", "None", "True", "False",
+            "string", "number", "boolean", "void", "any", "self", "return", "def", "class", "function",
+            "const", "let", "var", "export", "import", "from", "type", "interface", "async", "await"}
+
+
+def names_in(span):
+    """Candidate names in one backticked span: (kind, value) pairs."""
+    s = span.strip()
+    if not s:
+        return []
+    # a path or file name
+    if re.fullmatch(r"[\w./\-]+\.[A-Za-z0-9]{1,5}", s) and "/" in s:
+        return [("path", s)]
+    # a bare file name mentioned in prose (`cli.py`): not a promised name
+    if re.fullmatch(r"[\w\-]+\.(py|js|jsx|ts|tsx|go|rs|rb|java|kt|swift|c|h|cpp|cs|php|json|ya?ml|toml|md|html|css|sql|sh)", s):
+        return []
+    # a CLI flag or a quoted literal: look for it as text
+    if s.startswith("--"):
+        return [("text", s.split()[0].split("=")[0])]
+    out = []
+    # the thing being defined: before "(" , ":" or "="
+    head = re.match(r"(?:export\s+|async\s+|def\s+|class\s+|function\s+|const\s+|let\s+|type\s+|interface\s+|func\s+)*([A-Za-z_][\w.]*)\s*(\(|:|=|<|$)", s)
+    if head:
+        dotted = head.group(1)
+        last = dotted.split(".")[-1]
+        if last not in KEYWORDS and len(last) > 1:
+            module_path = dotted.replace(".", "/")
+            out.append(("name", last, module_path if "." in dotted else None))
+    return out
+
+
+def grep(root, word, fixed=False):
+    args = ["git", "-C", root, "grep", "-n", "-I", "-F" if fixed else "-w", "-e", word, "--",
+            ".", ":!*.md", ":!docs", ":!.dgpowers"]
+    r = subprocess.run(args, capture_output=True, text=True)
+    lines = r.stdout.splitlines()
+    return lines[0] if lines else None
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[0] == "-C":
+        os.chdir(argv[1])
+        argv = argv[2:]
+    if len(argv) != 2:
+        print("usage: contract-check [-C DIR] PLAN_FILE TASK_ID", file=sys.stderr)
+        return 2
+    plan_file, task_id = argv
+    try:
+        plan = open(plan_file, encoding="utf-8").read()
+    except OSError as e:
+        print(f"cannot read plan: {e}", file=sys.stderr)
+        return 2
+    root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+    if not root:
+        print("not inside a git working tree", file=sys.stderr)
+        return 2
+    body = task_body(plan, task_id)
+    if body is None:
+        print(f"no Task {task_id} in {plan_file}", file=sys.stderr)
+        return 2
+    block = produces_block(body)
+    if block is None or not re.search(r"`[^`]+`", block):
+        print(f"Task {task_id}: no Produces names to check")
+        return 0
+
+    missing, seen = 0, set()
+    for span in re.findall(r"`([^`]+)`", block):
+        for cand in names_in(span):
+            key = cand[:2]
+            if key in seen:
+                continue
+            seen.add(key)
+            kind, value = cand[0], cand[1]
+            if kind == "path":
+                ok = os.path.exists(os.path.join(root, value))
+                where = value if ok else None
+            elif kind == "text":
+                where = grep(root, value, fixed=True)
+            else:
+                where = grep(root, value)
+                module_path = cand[2]
+                if not where and module_path:
+                    for ext in (".py", ".ts", ".tsx", ".js", ".go", ".rs", ""):
+                        if os.path.exists(os.path.join(root, module_path + ext)):
+                            where = module_path + ext
+                            break
+            if where:
+                print(f"ok       {value}  ({where.split(':', 2)[0] + ':' + where.split(':', 2)[1] if where.count(':') >= 2 else where})")
+            else:
+                missing += 1
+                print(f"MISSING  {value}  (plan says: `{span.strip()[:70]}`)")
+    print(f"Task {task_id}: {missing} missing of {len(seen)} names")
+    return 1 if missing else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

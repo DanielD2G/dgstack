@@ -28,35 +28,37 @@ carry a category, and `list` to filter and total by it.
 
 ## Design
 
+Requirements are numbered R1, R2, ... so the plan and the tests can name them.
+
 **Model** (`tally/models.py`):
 
-- `Expense` gets a fourth field, `category: str = "uncategorized"`.
-- New `normalize_category(text) -> str`: strips, lowercases, and turns
+- **R1:** `Expense` gets a fourth field, `category: str = "uncategorized"`.
+- **R2:** New `normalize_category(text) -> str`: strips, lowercases, and turns
   an empty string into `"uncategorized"`.
 
 **Store** (`tally/store.py`):
 
-- `load` reads `category` from each row, using `"uncategorized"` when
+- **R3:** `load` reads `category` from each row, using `"uncategorized"` when
   the key is missing (old files).
-- `save` always writes `category`.
-- The key order in the file is `date`, `amount_cents`, `description`,
+- **R4:** `save` always writes `category`.
+- **R5:** The key order in the file is `date`, `amount_cents`, `description`,
   `category`.
 
 **CLI** (`tally/cli.py`):
 
-- `add` gets an optional `--category`; the value goes through
+- **R6:** `add` gets an optional `--category`; the value goes through
   `normalize_category`. Its confirmation line becomes
   `added 12.50 Coffee beans [food]`.
-- `list` prints the category as a last column:
+- **R7:** `list` prints the category as a last column:
   `2026-11-02     12.50  Coffee beans  [food]`.
-- `list --category NAME` shows only expenses whose category equals
+- **R8:** `list --category NAME` shows only expenses whose category equals
   `normalize_category(NAME)`.
-- `list --by-category` prints one line per category, sorted by name:
+- **R9:** `list --by-category` prints one line per category, sorted by name:
   `food        25.00`, the name left-aligned in 12 columns, then the
   amount right-aligned in 8.
-- `--category` and `--by-category` together: argparse error, exit 2.
+- **R10:** `--category` and `--by-category` together: argparse error, exit 2.
 
-**Docs:** the README shows `--category` and `--by-category`.
+- **R11:** the README shows `--category` and `--by-category`.
 
 ## UI map
 

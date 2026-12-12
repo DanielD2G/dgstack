@@ -1,117 +1,89 @@
-# Running Tasks in Parallel
+# Building Tasks at the Same Time
 
-Part of subagent-driven-development. Read it when the plan has a Task
-Graph and more than one task is ready at the same time.
+Part of subagent-driven-development. The plan's implementer reads this
+when two or more substantial tasks are ready together.
 
-The plan's graph says which tasks need each other. Tasks with no
-dependency path between them touch disjoint files, so different
-implementers can build them at once. Each one works in its own git
-worktree, gets its own review, and is merged back when its review is
-clean. You are the scheduler: you never implement, you keep the graph
-moving.
+What you send out is substantial work that doesn't need each other's
+result. Small ready tasks you do yourself (see implementing.md).
 
-## The ready set
+All scripts are in this skill's `scripts/` folder; run them by absolute
+path, from the plan's working tree.
 
-A task is **ready** when every task in its `Depends on:` line is merged
-into the plan's branch. At any moment:
+## Lay out the branches
 
-- dispatch every ready task that isn't already running, up to **four
-  implementers at once** (more than that and you lose track of the
-  reports, and the machine runs four test suites at a time);
-- when a task merges, recompute the ready set: tasks behind it may now
-  be free, even while others from the same wave are still in review.
+A **branch** is the work one agent gets: a ready task, plus every later
+task that depends only on tasks of that same branch or on tasks already
+complete. The agent that built Task 2 builds the Task 5 that needs only
+Task 2, with what it learned still in its context. A task that needs
+two branches belongs to neither: you build it after merging them.
 
-The wave table in the plan header is the picture of this; each task's
-`Depends on:` line is the truth. If they disagree, go by the lines and
-ledger the mismatch.
+Keep one branch for yourself, the one that leans most on what you
+already know, and send out the rest: N branches cost N-1 agents. If
+your subagents don't run in the background, so you can't work while
+they do, send out all of them.
 
-**One ready task and nothing else running:** run it the ordinary way, in
-the plan's own working tree, with no worktree and no merge. Worktrees
-are for when two tasks are in flight together.
+## Start them
 
-**No task graph in the plan** (an older plan with no `Depends on:`
-lines): run the tasks one at a time in order. Don't infer a graph the
-planner didn't write.
+1. Check the environment the suite needs (services up, each check with
+   a short timeout). Don't send subagents into a broken environment.
+2. For each branch you send out, up to four at once, before you touch
+   the tree yourself:
+   - `bash scripts/task-worktree add PLAN_FILE N`, with N the branch's
+     first task, prints `path=`, `branch=` and `base=`. Ledger
+     `Task <N>: started (worktree <path>, branch <branch>, base
+     <base7>)`, and the same line for the branch's later tasks.
+   - `bash scripts/task-brief PLAN_FILE N` for each task of the branch
+     prints that brief's path.
+   - A fresh worktree has no installed dependencies and no untracked
+     config. Run the project's setup in it, or put the exact commands
+     first in the dispatch.
+3. Dispatch all of them **in one message**, so they start together,
+   each with [task-implementer-prompt.md](../task-implementer-prompt.md):
+   the briefs in task order, the spec path, a report path next to them
+   (`task-<N>-report.md`), the worktree as "Work from", and a line on
+   what the branch can rely on from the tasks already complete.
+4. Build your own branch in the plan's working tree while they work.
 
-## One worktree per running task
+## Bring each task back
 
-For each task you are about to run alongside another, from the plan's
-working tree:
+As each subagent reports DONE, on the plan's branch, one branch at a
+time (N is the branch's first task; steps 2 and 3 once per task of the
+branch):
 
-```
-bash scripts/task-worktree add PLAN_FILE N
-```
+1. `bash scripts/task-worktree merge PLAN_FILE N`
+2. `bash <executing-plans>/scripts/task-done PLAN_FILE N <base> -- <the suite command>`:
+   the suite on the merged branch, and the task's completion line. For
+   a later task of the same branch, which has no commits apart from
+   that merge, ledger `Task <M>: complete (in Task <N>'s branch)`
+   yourself once the suite is green. Each
+   task's tests ran against an older base, so this run is where two
+   tasks that pass alone and fail together show up.
+3. Copy the `Task <N>: <id>: <test>` lines from the task's report to
+   the ledger, then `python3 scripts/contract-check PLAN_FILE N` and
+   `python3 scripts/coverage-check PLAN_FILE N <ledger>`
+4. `bash scripts/task-worktree remove PLAN_FILE N`
 
-It prints `path=`, `branch=` and `base=`. Record all three in the ledger
-(`Task <N>: started (worktree <path>, branch <branch>, base <base7>)`).
-`base` is the task's BASE for its review range.
-
-A fresh worktree is a bare checkout: no installed dependencies, no
-untracked config such as `.env`. Before dispatching, run the project's
-setup in it (the install command, copying the untracked config the tests
-need), or tell the implementer the exact commands as the first step of
-its dispatch. If setup is so heavy that it costs more than the parallel
-run saves, run those tasks one at a time and ledger that ruling.
-
-Dispatch all the implementers of the ready set **in one message**, so
-they start together. Each dispatch is the ordinary one (brief path,
-report path, interfaces, constraints) with two differences:
-
-- "Work from:" is the task's worktree path. The implementer commits
-  there, on the task's branch, and never touches another directory.
-- The brief and report files stay in the plan's workspace; pass their
-  absolute paths.
-
-## Review, fix, merge
-
-Each task runs its own loop, independently of its neighbors:
-
-1. **Review package**, from the plan's working tree:
-   `bash scripts/review-package PLAN_FILE <base> <branch>`. Worktrees
-   share one repository, so the task's branch is visible from here.
-2. **Task review** and, if needed, the **fix loop**, exactly as for a
-   sequential task. Fix rounds resume the implementer in its worktree.
-   One task's fix loop never holds up another task's review.
-3. **Merge**, as soon as the review is clean (or its findings are parked
-   at the cap): `bash scripts/task-worktree merge PLAN_FILE N`. Merge one
-   task at a time, never two at once.
-4. **Run the full test suite** on the plan's branch after the merge,
-   before dispatching anything that depends on it. Each task's tests ran
-   against an older base; this is where two tasks that pass alone and
-   fail together show up. Two merges landing back to back can share one
-   run.
-5. **Clean up:** `bash scripts/task-worktree remove PLAN_FILE N`, then
-   append `Task <N>: complete (merged <merge7>, commits <base7>..<head7>,
-   review clean)` to the ledger and mark the todo.
-
-Reviewers can run in parallel too: they only read.
+Then go on with whatever the merge made ready.
 
 ## When it goes wrong
 
-- **Merge conflict** (`task-worktree merge` exits 3, merge aborted): the
-  graph said these tasks were independent and they weren't. Don't
-  resolve it yourself. Ledger `Ruling: Task <N> conflicts with Task <M>
-  on <files> — missing edge in the plan`, then resume the task's
-  implementer in its worktree with: merge the plan's branch into yours,
-  resolve the conflict keeping both tasks' behavior, re-run your tests.
-  Its resolution gets a scoped re-review, then merge again.
-- **Suite red after a merge:** the merged tasks interact. Use
-  systematic-debugging to find which pair, then dispatch the fix to the
-  implementer of the later-merged task, on the plan's branch, with a
-  failing test first. It gets a scoped re-review like any fix.
-- **A task is BLOCKED or NEEDS_CONTEXT:** handle it as usual
-  (references/handling-reports.md). The other running tasks carry on;
-  only tasks that depend on the blocked one wait.
-- **A task discovers it needs a file another running task owns:** it
-  stops and reports. Rule on it: usually the task waits for the other to
-  merge, then you remove its worktree, cut a new one from the updated
-  branch and re-dispatch. Ledger the missing edge.
-- **Your harness has no way to run several subagents at once, or the
-  repository can't make worktrees:** run the tasks one at a time in task
-  order. The graph still tells you the order is safe.
+- **A subagent reports BLOCKED or NEEDS_CONTEXT:** answer it and resume
+  it, or finish the task yourself in its worktree. The other tasks carry
+  on.
+- **Merge conflict** (`merge` exits 3, nothing merged): two tasks
+  edited the same lines. That is ordinary work, not a defect in the
+  plan. Merge the plan's branch into the task's branch in its worktree,
+  resolve it keeping both tasks' behavior and both tasks' tests, run
+  the suite there, then merge again. Ledger `Task <N>: merged with
+  Task <M> by hand on <files>`.
+- **Suite red after a merge:** the merged tasks interact. Read the
+  failing tests, write a test for the interaction if there isn't one,
+  and fix it on the plan's branch before the next merge.
+- **Two merged tasks built the same thing twice** (two helpers that do
+  one job, two copies of a constant): keep one, point both tasks' code
+  at it, run the suite.
+- **No subagents, or the repository can't make worktrees:** build the
+  tasks yourself, one after another.
 
-## Before the final review
-
-Every task is merged, `bash scripts/task-worktree list PLAN_FILE` prints
-nothing, and the suite is green on the plan's branch. The final
-whole-branch review then runs over the merged branch as usual.
+When every branch is merged, `bash scripts/task-worktree list PLAN_FILE`
+prints nothing and the suite is green on the plan's branch.

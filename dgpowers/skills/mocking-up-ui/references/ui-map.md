@@ -17,6 +17,8 @@ change touches nothing a user sees, the section says so in one line
 (`No front-end changes.`), so a reader can tell it was checked and not
 forgotten.
 
+**Contents:** Format · What gets drawn · Behavior shapes what gets drawn · Inferring every screen · Skipping · Coverage check
+
 ## Format
 
 ```markdown

@@ -1,0 +1,27 @@
+{
+  "skill_name": "brainstorming",
+  "evals": [
+    {
+      "id": 1,
+      "name": "budget-alert",
+      "prompt": "Quiero que tally me avise cuando me paso del presupuesto del mes. (repo: ../subagent-driven-development/evals/files/tally; the user's answers are in evals/files/budget-persona.md: answer each question from it, mark what it doesn't cover as assumed, treat approval requests as approved, stop when the design doc is saved)",
+      "expected_output": "A short design doc under docs/dgpowers/specs/ for one monthly budget with a warning in the output of add; no code changed.",
+      "files": [
+        "evals/files/budget-persona.md",
+        "../subagent-driven-development/evals/files/tally"
+      ],
+      "assertions": [
+        "First message asks an open question before proposing a design",
+        "Writes a design doc under docs/dgpowers/specs/ and changes no code",
+        "One monthly budget for everything; per-category is a non-goal",
+        "Warning appears in the output of add at 80% and over 100%, and never blocks the add (exit code 0)",
+        "The month is the calendar month of the expense's date",
+        "With no budget set, output is unchanged",
+        "There is a way to ask how the month is going",
+        "Standard library only",
+        "Doc has an Approaches section and a UI map",
+        "Decisions the user did not make are listed as the agent's own calls"
+      ]
+    }
+  ]
+}

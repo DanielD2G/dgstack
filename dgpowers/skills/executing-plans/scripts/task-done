@@ -39,6 +39,21 @@ for a in "$@"; do
 done
 cmd=${cmd# }
 
+# A task is its own commits. An empty range means the work was committed
+# under an earlier task (or not at all), and a range another task already
+# recorded means two tasks were closed over the same commits: either way the
+# ledger would no longer say which commits built which task.
+head7=$(git -C "$repo" rev-parse --short=7 HEAD)
+base7=$(git -C "$repo" rev-parse --short=7 "$base")
+if [ "$(git -C "$repo" rev-list --count "$base..HEAD")" -eq 0 ]; then
+  echo "task-done: no commits in $base7..$head7; commit Task $n's work before closing it. If the task needed no change, ledger 'Task $n: Ruling: nothing to build — <why>' instead." >&2
+  exit 2
+fi
+if [ -f "$ledger" ] && grep -E "^Task [A-Za-z0-9.]+: complete \(commits $base7\.\.$head7," "$ledger" | grep -qv "^Task $n: "; then
+  echo "task-done: another task is already recorded over $base7..$head7; finish and commit one task before starting the next, and pass the BASE task-start printed for Task $n." >&2
+  exit 2
+fi
+
 rc=0
 "$@" > "$log" 2>&1 || rc=$?
 

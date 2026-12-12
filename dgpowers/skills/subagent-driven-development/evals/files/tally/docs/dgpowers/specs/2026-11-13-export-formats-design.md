@@ -31,28 +31,30 @@ Today the only way out is copying the `list` output by hand. We want an
 
 ## Design
 
+Requirements are numbered R1, R2, ... so the plan and the tests can name them.
+
 **Registry** (`tally/export/__init__.py`):
 
-- `FORMATS = ("csv", "markdown", "json")`.
-- `get(name) -> Callable[[list[Expense]], str]`: imports
+- **R1:** `FORMATS = ("csv", "markdown", "json")`.
+- **R2:** `get(name) -> Callable[[list[Expense]], str]`: imports
   `tally.export.<name>_format` and returns its `export` function.
   An unknown name raises `ValueError("unknown format: <name>")` and
   never tries to import anything.
-- Every exporter receives the expenses in stored order and sorts them
+- **R3:** Every exporter receives the expenses in stored order and sorts them
   itself by date, ascending, keeping stored order for equal dates.
-- Every exporter returns text that ends with exactly one newline.
+- **R4:** Every exporter returns text that ends with exactly one newline.
 
 **CSV** (`tally/export/csv_format.py`):
 
-- Header row `date,amount,description`.
-- `amount` is `format_amount(amount_cents)`, e.g. `12.50`.
-- Written with the `csv` module, default dialect, `\n` line endings, so a
+- **R5:** Header row `date,amount,description`.
+- **R6:** `amount` is `format_amount(amount_cents)`, e.g. `12.50`.
+- **R7:** Written with the `csv` module, default dialect, `\n` line endings, so a
   description with a comma or a quote is quoted correctly.
-- No expenses: the header row only.
+- **R8:** No expenses: the header row only.
 
 **Markdown** (`tally/export/markdown_format.py`):
 
-- A table:
+- **R9:** A table:
 
   ```
   | Date | Amount | Description |
@@ -62,26 +64,26 @@ Today the only way out is copying the `list` output by hand. We want an
   Total: 12.50
   ```
 
-- A `|` in a description is written as `\|`.
-- After the table, a blank line and `Total: <sum>`.
-- No expenses: the two header lines, a blank line and `Total: 0.00`.
+- **R10:** A `|` in a description is written as `\|`.
+- **R11:** After the table, a blank line and `Total: <sum>`.
+- **R12:** No expenses: the two header lines, a blank line and `Total: 0.00`.
 
 **JSON** (`tally/export/json_format.py`):
 
-- `{"expenses": [{"date": ..., "amount_cents": ..., "description": ...}], "total_cents": N}`
-- Keys in that order, `indent=2`, `ensure_ascii=False`.
-- No expenses: `"expenses": []` and `"total_cents": 0`.
+- **R13:** `{"expenses": [{"date": ..., "amount_cents": ..., "description": ...}], "total_cents": N}`
+- **R14:** Keys in that order, `indent=2`, `ensure_ascii=False`.
+- **R15:** No expenses: `"expenses": []` and `"total_cents": 0`.
 
 **CLI** (`tally/cli.py`):
 
-- New command `export` with `--format` (required, choices are
+- **R16:** New command `export` with `--format` (required, choices are
   `FORMATS`) and `--out PATH` (optional).
-- Without `--out`, the text is written to the command's output as is
+- **R17:** Without `--out`, the text is written to the command's output as is
   (no extra newline).
-- With `--out`, the text is written to that file as UTF-8 and the
+- **R18:** With `--out`, the text is written to that file as UTF-8 and the
   command prints `wrote <n> expenses to <PATH>`.
-- An unknown format is rejected by argparse (exit code 2).
-- The README gets an `export` example.
+- **R19:** An unknown format is rejected by argparse (exit code 2).
+- **R20:** The README gets an `export` example.
 
 ## UI map
 
